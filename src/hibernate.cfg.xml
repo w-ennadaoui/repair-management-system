@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<!--
+    Configuration Hibernate commune au projet.
+    L'adresse et le mot de passe de MySQL n'apparaissent pas ici : HibernateUtil
+    les lit dans config/db.properties, qui n'est pas partagé sur Git.
+-->
+<hibernate-configuration>
+    <session-factory>
+        <!-- Vérifie que les tables correspondent aux entités, sans jamais les
+             modifier. Les scripts du dossier sql restent la référence. -->
+        <property name="hibernate.hbm2ddl.auto">validate</property>
+
+        <!-- Nombre maximal de connexions gardées ouvertes. -->
+        <property name="hibernate.connection.pool_size">5</property>
+
+        <!-- Mettre true pour voir le SQL généré pendant la démonstration. -->
+        <property name="hibernate.show_sql">false</property>
+        <property name="hibernate.format_sql">true</property>
+
+        <!-- Module de Walid -->
+        <mapping class="dao.entities.Boutique"/>
+        <mapping class="dao.entities.DemandeIntegration"/>
+
+        <!-- Chaque membre ajoute ici une ligne par entité de son module. -->
+    </session-factory>
+</hibernate-configuration>

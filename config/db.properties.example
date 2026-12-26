@@ -1,0 +1,7 @@
+# Modèle de configuration locale.
+# Copier ce fichier sous le nom db.properties (ignoré par Git), puis
+# renseigner l'utilisateur et le mot de passe définis dans docker-compose.yml
+# (MYSQL_USER et MYSQL_PASSWORD).
+db.url=jdbc:mysql://localhost:3307/repair_db
+db.user=
+db.password=

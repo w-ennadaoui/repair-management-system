@@ -1,0 +1,21 @@
+-- =====================================================================
+-- À NE PAS EXÉCUTER MAINTENANT.
+-- Ajout futur de la clé étrangère vers la table des comptes de Mehdi.
+--
+-- Quand cette table existera :
+--   1. Remplacer utilisateurs(id) par le vrai nom de la table et de sa clé.
+--      Cette clé doit être de type BIGINT, comme boutiques.proprietaire_id.
+--   2. Vérifier qu'aucune boutique n'a un propriétaire inexistant
+--      (les propriétaires fictifs 9001 et 9002 seront concernés).
+--   3. Enlever les « -- » devant les requêtes et exécuter le script.
+-- =====================================================================
+
+-- SELECT b.id, b.nom, b.proprietaire_id
+-- FROM boutiques b
+-- LEFT JOIN utilisateurs u ON u.id = b.proprietaire_id
+-- WHERE u.id IS NULL;
+
+-- ALTER TABLE boutiques
+--     ADD CONSTRAINT fk_boutiques_proprietaire
+--     FOREIGN KEY (proprietaire_id) REFERENCES utilisateurs (id)
+--     ON DELETE RESTRICT ON UPDATE RESTRICT;

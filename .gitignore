@@ -1,1 +1,4 @@
 /bin/
+
+# Identifiants locaux de connexion MySQL
+/config/db.properties

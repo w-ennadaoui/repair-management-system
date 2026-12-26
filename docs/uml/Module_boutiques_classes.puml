@@ -1,0 +1,100 @@
+@startuml Module_boutiques_classes
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Module Boutiques et demandes d'intégration
+class MainBoutique
+class ListeBoutiques
+class FormulaireBoutique
+class ListeDemandes
+class RechercheBoutique
+interface BoutiqueService {
+  +creer(boutique, proprietaireId)
+  +modifier(boutique, proprietaireId)
+  +rechercher(...)
+  +changerStatut(id, proprietaireId)
+  +supprimer(id, proprietaireId)
+  +compterParStatut(proprietaireId)
+  +rechercherPubliques(nom, ville)
+}
+interface IntegrationService {
+  +envoyer(demande, boutiqueId)
+  +lister(proprietaireId, statut)
+  +accepter(id, proprietaireId)
+  +refuser(id, proprietaireId, motif)
+  +compterParStatut(proprietaireId)
+}
+interface "GenericDAO<T, ID>" as G {
+  +save(T)
+  +update(T)
+  +delete(T)
+  +findById(ID) : T
+  +findAll() : List<T>
+}
+interface BoutiqueDAO {
+  +findByProprietaire(id)
+}
+interface DemandeIntegrationDAO {
+  +findByProprietaire(id)
+}
+class HibernateUtil {
+  {static} +getSessionFactory()
+}
+class Boutique <<Entity>> {
+  -id : Long
+  -nom : String
+  -patente : String {unique}
+  -adresse : String
+  -ville : String
+  -telephone : String
+  -email : String
+  -description : String
+  -dateCreation : LocalDate
+  -statut : StatutBoutique
+  -proprietaireId : Long
+}
+class DemandeIntegration <<Entity>> {
+  -id : Long
+  -nomCandidat : String
+  -prenomCandidat : String
+  -email : String
+  -telephone : String
+  -specialite : String
+  -anneesExperience : int
+  -message : String
+  -dateDemande : LocalDateTime
+  -dateTraitement : LocalDateTime
+  -statut : StatutDemande
+  -motifRefus : String
+}
+MainBoutique --> ListeBoutiques
+MainBoutique --> ListeDemandes
+MainBoutique --> RechercheBoutique
+ListeBoutiques ..> FormulaireBoutique
+ListeBoutiques --> BoutiqueService
+ListeDemandes --> IntegrationService
+RechercheBoutique --> BoutiqueService
+RechercheBoutique --> IntegrationService
+class BoutiqueServiceImpl
+class IntegrationServiceImpl
+abstract class "GenericDAOImpl<T, ID>" as GI
+class BoutiqueDAOImpl
+class DemandeIntegrationDAOImpl
+BoutiqueService <|.. BoutiqueServiceImpl
+IntegrationService <|.. IntegrationServiceImpl
+BoutiqueServiceImpl --> BoutiqueDAO
+IntegrationServiceImpl --> BoutiqueDAO
+IntegrationServiceImpl --> DemandeIntegrationDAO
+G <|-- BoutiqueDAO
+G <|-- DemandeIntegrationDAO
+G <|.. GI
+GI <|-- BoutiqueDAOImpl
+GI <|-- DemandeIntegrationDAOImpl
+BoutiqueDAO <|.. BoutiqueDAOImpl
+DemandeIntegrationDAO <|.. DemandeIntegrationDAOImpl
+GI ..> HibernateUtil
+BoutiqueDAOImpl ..> Boutique
+DemandeIntegrationDAOImpl ..> DemandeIntegration
+Boutique "1" -- "0..*" DemandeIntegration : reçoit
+@enduml
