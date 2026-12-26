@@ -4,14 +4,12 @@ Application Java Swing avec Hibernate et MySQL. Projet Eclipse, sans Maven ni Gr
 
 ## 1. Lancer le projet dans Eclipse
 
-1. Ouvrir Docker Desktop, puis lancer `docker compose up -d` à la racine du projet.
-2. Dans phpMyAdmin (http://localhost:8081), choisir la base **repair_db**, puis importer dans l'ordre :
-   - `sql/01_boutiques.sql`
-   - `sql/02_demandes_integration.sql`
-   - `sql/03_donnees_test_boutiques.sql` (données fictives)
-3. Copier `config/db.properties.example` en `config/db.properties` et compléter l'utilisateur et le mot de passe.
-4. Clic droit sur le projet > **Refresh**, puis **Project > Clean**. Lombok doit être installé dans Eclipse.
-5. Clic droit sur `src/Main.java` > **Run As > Java Application**.
+1. Ouvrir Docker Desktop et attendre qu'il soit prêt.
+2. Double-cliquer sur `installer-base.bat`, à la racine du projet. **Une seule fois par PC.** Il démarre MySQL, crée `config/db.properties` et importe `sql/01`, `02` et `03`. Le relancer n'efface rien.
+3. Clic droit sur le projet > **Refresh**, puis **Project > Clean**. Lombok doit être installé dans Eclipse.
+4. Clic droit sur `src/Main.java` > **Run As > Java Application**.
+
+Sans Windows : lancer `docker compose up -d`, copier `config/db.properties.example` en `config/db.properties`, le compléter, puis importer les trois scripts dans la base `repair_db` avec phpMyAdmin (http://localhost:8081).
 
 Ne pas importer `sql/04` maintenant : il attend la table des propriétaires de Mehdi.
 
