@@ -1,0 +1,69 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontColor #152C46
+skinparam ArrowColor #364E69
+skinparam nodesep 38
+skinparam ranksep 55
+
+left to right direction
+title Plateforme de gestion et de suivi des réparations
+actor "Propriétaire" as Owner
+actor "Réparateur" as Tech
+actor "Candidat\n(sans compte)" as Applicant
+actor "Client\n(sans compte)" as Customer
+rectangle "Plateforme de réparation" {
+  usecase "Créer ou modifier\nune boutique" as P0 #EFF5FF
+  usecase "Enregistrer les\ncoordonnées du client" as R0 #EAF8F5
+  usecase "Activer ou désactiver\nune boutique" as P1 #EFF5FF
+  usecase "Ouvrir un dossier pour\nun ou plusieurs appareils" as R1 #EAF8F5
+  usecase "Créer le compte\nd’un réparateur" as P2 #EFF5FF
+  usecase "Mettre à jour le prix,\nles frais et l’état" as R2 #EAF8F5
+  usecase "Accepter ou refuser\nune candidature" as P3 #EFF5FF
+  usecase "Livrer un appareil\net encaisser" as R3 #EAF8F5
+  usecase "Consulter les résultats\npar réparateur" as P4 #EFF5FF
+  usecase "Annuler la réparation\nd’un appareil" as R4 #EAF8F5
+  usecase "Consulter le journal\nde caisse" as P5 #EFF5FF
+  usecase "Enregistrer un prêt\nou un retour de matériel" as R5 #EAF8F5
+  usecase "Vérifier l’unicité\nde la patente" as M0 #F2F6FA
+  usecase "Générer un code\nunique par dossier" as M1 #F2F6FA
+  usecase "Fixer le taux\nde commission" as M2 #F2F6FA
+  usecase "Calculer les parts sur\nle bénéfice" as M3 #F2F6FA
+  usecase "Annuler la recette\net la commission" as M4 #F2F6FA
+  usecase "S’authentifier" as Login #F2F6FA
+  usecase "Changer le mot de passe\nprovisoire" as Password #EAF8F5
+  usecase "Rechercher une\nboutique active" as Find #F5F0FC
+  usecase "Déposer une demande\nd’intégration" as Apply #F5F0FC
+  usecase "Suivre l’état de\nchaque appareil" as Track #F5F0FC
+  usecase "Vérifier le code\nde suivi" as Verify #F2F6FA
+}
+Owner -- Login
+Login -- Tech
+Password ..> Login : <<extend>>\n[premier accès du réparateur]
+Owner -- P0
+R0 -- Tech
+Owner -- P1
+R1 -- Tech
+Owner -- P2
+R2 -- Tech
+Owner -- P3
+R3 -- Tech
+Owner -- P4
+R4 -- Tech
+Owner -- P5
+R5 -- Tech
+P0 ..> M0 : <<include>>
+R1 ..> M1 : <<include>>
+P2 ..> M2 : <<include>>
+R3 ..> M3 : <<include>>
+M4 ..> R4 : <<extend>>\n[déjà encaissée]
+Applicant -- Find
+Applicant -- Apply
+Track -- Customer
+Track ..> Verify : <<include>>
+note bottom of P3
+  Une acceptation autorise le propriétaire
+  à créer le compte dans une étape distincte.
+end note
+@enduml

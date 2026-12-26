@@ -1,0 +1,171 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontColor #152C46
+skinparam ArrowColor #364E69
+skinparam nodesep 38
+skinparam ranksep 55
+
+title Diagramme de classes métier
+skinparam classAttributeIconSize 0
+hide empty members
+class DemandeIntegration #EFF5FF {
+  -id : long
+  -nom : String
+  -prenom : String
+  -email : String
+  -telephone : String
+  -specialite : String
+  -experienceAnnees : int
+  -dateDemande : LocalDateTime
+  -statut : StatutDemande
+  +traiter(decision, motif)
+}
+class Proprietaire #EFF5FF {
+  -telephone : String
+  +creerBoutique()
+  +modifierBoutique()
+  +traiterDemande()
+  +creerCompteReparateur()
+  +fixerTaux()
+  +consulterResultats()
+  +consulterCaisse()
+}
+abstract class Utilisateur #F2F6FA {
+  -id : long
+  -nom : String
+  -prenom : String
+  -email : String {unique}
+  -motDePasseHache : String
+  -actif : boolean
+  +authentifier()
+  +changerMotDePasse()
+  +desactiver()
+}
+class Client #F5F0FC {
+  -id : long
+  -nom : String
+  -prenom : String
+  -telephone : String
+  -email : String [0..1]
+  +actualiserCoordonnees()
+  +consulterSuivi(code)
+}
+class Boutique #EFF5FF {
+  -id : long
+  -nom : String
+  -patente : String {unique}
+  -adresse : String
+  -ville : String
+  -telephone : String
+  -email : String
+  -statut : StatutBoutique
+  +activer()
+  +desactiver()
+}
+class Reparateur #EAF8F5 {
+  -tauxCommission : BigDecimal
+  -changementMdpRequis : boolean
+  -specialite : String
+  +ouvrirDossier()
+  +mettreAJourEtat()
+  +livrerAppareil()
+  +annulerIntervention()
+  +enregistrerPret()
+}
+class Reparation #EAF8F5 {
+  -id : long
+  -codeSuivi : String {unique}
+  -dateOuverture : LocalDateTime
+  +genererCodeSuivi()
+  +ajouterAppareil()
+  +calculerTotal()
+  +consulterEtats()
+  +annulerDossier()
+}
+class Appareil #EAF8F5 {
+  -id : long
+  -type : String
+  -marque : String
+  -modele : String
+  -causePanne : String
+  -prixFacture : BigDecimal
+  -fraisDirects : BigDecimal
+  -etat : EtatAppareil
+  -motifBlocage : String [0..1]
+  +changerEtat(nouvelEtat)
+}
+class Pret #F5F0FC {
+  -id : long
+  -materiel : String
+  -datePret : LocalDate
+  -dateRetour : LocalDate [0..1]
+  +enregistrerRetour()
+  +estEnCours()
+}
+class Commission #FFF4E9 {
+  -id : long
+  -tauxApplique : BigDecimal
+  -benefice : BigDecimal
+  -partReparateur : BigDecimal
+  -partProprietaire : BigDecimal
+  -annulee : boolean
+  +calculerParts()
+  +annuler()
+}
+class MouvementCaisse #FFF4E9 {
+  -id : long
+  -dateHeure : LocalDateTime
+  -montant : BigDecimal
+  -type : TypeMouvement
+  +enregistrerEncaissement()
+  +contrepasser()
+}
+enum StatutBoutique {
+  ACTIVE
+  INACTIVE
+}
+enum StatutDemande {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+}
+enum EtatAppareil {
+  EN_COURS
+  BLOQUE
+  TERMINE
+  LIVRE
+  ANNULE
+}
+enum TypeMouvement {
+  ENCAISSEMENT
+  CONTREPASSATION
+}
+Utilisateur <|-- Proprietaire
+Utilisateur <|-- Reparateur
+Proprietaire "1" -- "0..*" Boutique : possède
+Boutique "1" -- "0..*" DemandeIntegration : reçoit
+Boutique "1" -- "0..*" Reparateur : emploie
+Boutique "1" -- "0..*" Reparation : enregistre
+Reparateur "1" -- "0..*" Reparation : gère
+Client "1" -- "0..*" Reparation : confie
+Reparation "1" *-- "1..*" Appareil : contient
+Appareil "1" -- "0..*" MouvementCaisse : génère
+MouvementCaisse "1" -- "0..1" Commission : produit
+Reparateur "1" -- "0..*" Commission : perçoit
+Reparateur "1" -- "0..*" Pret : prêteur
+Reparateur "1" -- "0..*" Pret : emprunteur
+note right of Pret
+  Deux réparateurs distincts de la même boutique.
+end note
+note bottom of Commission
+  Uniquement sur un encaissement.
+  Part du réparateur = (prix − frais) × taux / 100.
+  Annulation avec la contrepassation, une seule fois.
+end note
+note bottom of Appareil
+  Une fiche par appareil déposé dans le dossier.
+  Les états sont indépendants. Le code est commun.
+end note
+@enduml
