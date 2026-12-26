@@ -1,6 +1,8 @@
 package dao.entities;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -11,6 +13,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -64,7 +67,28 @@ public class Boutique {
     @Column(name = "proprietaire_id", nullable = false, updatable = false)
     private Long proprietaireId;
 
+    /**
+     * Une boutique reçoit plusieurs demandes. La clé étrangère est dans la table
+     * des demandes (mappedBy). La liste est « lazy » : elle n'est lue que par les
+     * requêtes qui la demandent, voir BoutiqueDAO.
+     */
+    @OneToMany(mappedBy = "boutique")
+    private List<DemandeIntegration> demandes = new ArrayList<>();
+
+    public Boutique(String nom, String patente, String adresse, String ville, String telephone, String email) {
+        this.nom = nom;
+        this.patente = patente;
+        this.adresse = adresse;
+        this.ville = ville;
+        this.telephone = telephone;
+        this.email = email;
+    }
+
     public boolean estActive() {
         return statut == StatutBoutique.ACTIVE;
+    }
+
+    public long compterDemandesEnAttente() {
+        return demandes.stream().filter(d -> d.getStatut() == StatutDemande.EN_ATTENTE).count();
     }
 }

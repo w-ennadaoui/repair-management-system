@@ -5,38 +5,51 @@ skinparam classAttributeIconSize 0
 hide empty members
 title Module Boutiques et demandes d'intégration
 class MainBoutique
+abstract class EcranModule {
+  +{abstract} actualiser()
+}
 class ListeBoutiques
-class FormulaireBoutique
 class ListeDemandes
 class RechercheBoutique
-interface BoutiqueService {
+class FormulaireBoutique
+class FormulaireDemande
+interface IBoutiqueService {
   +creer(boutique, proprietaireId)
   +modifier(boutique, proprietaireId)
-  +rechercher(...)
   +changerStatut(id, proprietaireId)
   +supprimer(id, proprietaireId)
-  +compterParStatut(proprietaireId)
-  +rechercherPubliques(nom, ville)
+  +consulter(id, proprietaireId)
+  +rechercher(...)
+  +rechercherActives(nom, ville)
+  +trouverParPatente(patente)
 }
-interface IntegrationService {
-  +envoyer(demande, boutiqueId)
+interface IIntegrationService {
+  +deposer(demande, boutiqueId)
   +lister(proprietaireId, statut)
+  +compterParStatut(proprietaireId)
   +accepter(id, proprietaireId)
   +refuser(id, proprietaireId, motif)
-  +compterParStatut(proprietaireId)
+  +trouverCandidatAccepte(id, proprietaireId)
 }
-interface "GenericDAO<T, ID>" as G {
-  +save(T)
-  +update(T)
-  +delete(T)
-  +findById(ID) : T
-  +findAll() : List<T>
+class BoutiqueService
+class IntegrationService
+interface "IGenericDAO<T, ID>" as IG {
+  +ajouter(T)
+  +modifier(T)
+  +supprimer(T)
+  +trouverParId(ID) : T
+  +lister() : List<T>
 }
-interface BoutiqueDAO {
-  +findByProprietaire(id)
+abstract class "GenericDAO<T, ID>" as G {
+  #executer(operation)
 }
-interface DemandeIntegrationDAO {
-  +findByProprietaire(id)
+class BoutiqueDAO {
+  +trouverParProprietaire(id)
+  +trouverParPatente(patente)
+}
+class DemandeIntegrationDAO {
+  +trouverParProprietaire(id)
+  +traiter(id, decision, motif)
 }
 class HibernateUtil {
   {static} +getSessionFactory()
@@ -53,6 +66,7 @@ class Boutique <<Entity>> {
   -dateCreation : LocalDate
   -statut : StatutBoutique
   -proprietaireId : Long
+  +compterDemandesEnAttente() : long
 }
 class DemandeIntegration <<Entity>> {
   -id : Long
@@ -68,33 +82,26 @@ class DemandeIntegration <<Entity>> {
   -statut : StatutDemande
   -motifRefus : String
 }
-MainBoutique --> ListeBoutiques
-MainBoutique --> ListeDemandes
-MainBoutique --> RechercheBoutique
+MainBoutique --> EcranModule
+EcranModule <|-- ListeBoutiques
+EcranModule <|-- RechercheBoutique
+EcranModule <|-- ListeDemandes
 ListeBoutiques ..> FormulaireBoutique
-ListeBoutiques --> BoutiqueService
-ListeDemandes --> IntegrationService
-RechercheBoutique --> BoutiqueService
-RechercheBoutique --> IntegrationService
-class BoutiqueServiceImpl
-class IntegrationServiceImpl
-abstract class "GenericDAOImpl<T, ID>" as GI
-class BoutiqueDAOImpl
-class DemandeIntegrationDAOImpl
-BoutiqueService <|.. BoutiqueServiceImpl
-IntegrationService <|.. IntegrationServiceImpl
-BoutiqueServiceImpl --> BoutiqueDAO
-IntegrationServiceImpl --> BoutiqueDAO
-IntegrationServiceImpl --> DemandeIntegrationDAO
+RechercheBoutique ..> FormulaireDemande
+ListeBoutiques --> IBoutiqueService
+RechercheBoutique --> IBoutiqueService
+RechercheBoutique --> IIntegrationService
+ListeDemandes --> IIntegrationService
+IBoutiqueService <|.. BoutiqueService
+IIntegrationService <|.. IntegrationService
+BoutiqueService --> BoutiqueDAO
+IntegrationService --> BoutiqueDAO
+IntegrationService --> DemandeIntegrationDAO
+IG <|.. G
 G <|-- BoutiqueDAO
 G <|-- DemandeIntegrationDAO
-G <|.. GI
-GI <|-- BoutiqueDAOImpl
-GI <|-- DemandeIntegrationDAOImpl
-BoutiqueDAO <|.. BoutiqueDAOImpl
-DemandeIntegrationDAO <|.. DemandeIntegrationDAOImpl
-GI ..> HibernateUtil
-BoutiqueDAOImpl ..> Boutique
-DemandeIntegrationDAOImpl ..> DemandeIntegration
+G ..> HibernateUtil
+BoutiqueDAO ..> Boutique
+DemandeIntegrationDAO ..> DemandeIntegration
 Boutique "1" -- "0..*" DemandeIntegration : reçoit
 @enduml

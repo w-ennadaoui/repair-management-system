@@ -1,12 +1,12 @@
 package service;
 
 import java.util.List;
+import java.util.Map;
 
 import dao.db.BoutiqueDAO;
-import dao.db.BoutiqueDAOImpl;
 import dao.db.DemandeIntegrationDAO;
-import dao.db.DemandeIntegrationDAOImpl;
 import dao.db.HibernateUtil;
+import dao.db.IGenericDAO;
 import dao.entities.Boutique;
 import dao.entities.DemandeIntegration;
 import dao.entities.StatutBoutique;
@@ -15,16 +15,16 @@ import dao.entities.StatutDemande;
 /** Tests sur un vrai MySQL. Refuse de démarrer si la base ne finit pas par « _test ». */
 public class TestModuleBoutiques {
 
-    private static final long A = 800001;
-    private static final long B = 800002;
+    private static final long PROPRIETAIRE_A = 800001;
+    private static final long PROPRIETAIRE_B = 800002;
 
-    private static final BoutiqueService boutiques = new BoutiqueServiceImpl();
-    private static final IntegrationService integration = new IntegrationServiceImpl();
+    private static final IBoutiqueService boutiques = new BoutiqueService();
+    private static final IIntegrationService integration = new IntegrationService();
     private static int echecs;
 
     public static void main(String[] args) {
         String base = HibernateUtil.getSessionFactory()
-                .fromSession(s -> s.doReturningWork(connexion -> connexion.getCatalog()));
+                .fromSession(session -> session.doReturningWork(connexion -> connexion.getCatalog()));
         if (!base.endsWith("_test")) {
             System.err.println("Tests annulés : " + base + " n'est pas une base de test.");
             System.exit(2);
@@ -41,67 +41,109 @@ public class TestModuleBoutiques {
     }
 
     private static void testerBoutiques() {
-        Boutique b = boutique("Atlas Test", "test-0001", "Rabat");
-        boutiques.creer(b, A);
-        verifier("Création et persistance", boutiques.consulter(b.getId(), A).getPatente().equals("TEST-0001"));
-        refuser("Patente dupliquée", "déjà utilisée", () -> boutiques.creer(boutique("X", "TEST-0001", "Salé"), B));
-        verifier("Rollback : la copie n'est pas enregistrée", boutiques.rechercher(B, null, null, null).isEmpty());
+        Boutique atlas = boutique("Atlas Test", "test-0001", "Témara");
+        boutiques.creer(atlas, PROPRIETAIRE_A);
+        verifier("Création d'une boutique",
+                boutiques.consulter(atlas.getId(), PROPRIETAIRE_A).getPatente().equals("TEST-0001"));
+        refuser("Patente déjà utilisée", "déjà utilisée",
+                () -> boutiques.creer(boutique("Copie", "TEST-0001", "Salé"), PROPRIETAIRE_B));
+        refuser("Champ obligatoire vide", "obligatoire",
+                () -> boutiques.creer(boutique(" ", "TEST-0009", "Rabat"), PROPRIETAIRE_A));
+        testerContrainteUnique();
 
-        Boutique saisie = boutique("Atlas Modifié", "TEST-0001", "Rabat");
-        saisie.setId(b.getId());
-        boutiques.modifier(saisie, A);
-        Boutique relue = boutiques.consulter(b.getId(), A);
-        verifier("Modification", relue.getNom().equals("Atlas Modifié") && relue.estActive()
-                && relue.getDateCreation() != null);
+        boutiques.creer(boutique("Zed", "TEST-0002", "Tanger"), PROPRIETAIRE_A);
+        verifier("Recherche par nom", chercher("ATLAS", null).equals(List.of("Atlas Test")));
+        verifier("Recherche par ville, sans accent", chercher("", "temara").equals(List.of("Atlas Test")));
+        verifier("Tri par nom", chercher(null, null).equals(List.of("Atlas Test", "Zed")));
+        verifier("Recherche par patente", boutiques.trouverParPatente("test-0002").getNom().equals("Zed")
+                && boutiques.trouverParPatente("INCONNUE") == null);
 
-        boutiques.creer(boutique("Zed", "TEST-0002", "Tanger"), A);
-        verifier("Recherche par nom", boutiques.rechercher(A, "ATLAS", null, null).size() == 1);
-        verifier("Recherche par ville", boutiques.rechercher(A, "", "tanger", null).size() == 1);
-        verifier("Tri par nom", boutiques.rechercher(A, null, null, null).stream()
-                .map(Boutique::getNom).toList().equals(List.of("Atlas Modifié", "Zed")));
+        Boutique saisie = boutique("Atlas Modifié", "TEST-0001", "Témara");
+        saisie.setId(atlas.getId());
+        boutiques.modifier(saisie, PROPRIETAIRE_A);
+        Boutique relue = boutiques.consulter(atlas.getId(), PROPRIETAIRE_A);
+        verifier("Modification, en gardant sa patente", relue.getNom().equals("Atlas Modifié")
+                && relue.estActive() && relue.getDateCreation() != null);
 
-        boutiques.changerStatut(b.getId(), A);
-        verifier("Suppression logique : absente du public", !visible("Atlas Modifié")
-                && boutiques.compterParStatut(A).get(StatutBoutique.INACTIVE) == 1);
-        boutiques.changerStatut(b.getId(), A);
-        verifier("Réactivation : visible de nouveau", visible("Atlas Modifié"));
+        boutiques.changerStatut(atlas.getId(), PROPRIETAIRE_A);
+        verifier("Boutique inactive : invisible pour les candidats", !visible("Atlas Modifié"));
+        boutiques.changerStatut(atlas.getId(), PROPRIETAIRE_A);
+        verifier("Boutique réactivée : visible", visible("Atlas Modifié"));
 
-        refuser("Consultation par un autre propriétaire", "appartient pas", () -> boutiques.consulter(b.getId(), B));
-        refuser("Modification par un autre propriétaire", "appartient pas", () -> boutiques.modifier(saisie, B));
-        refuser("Suppression par un autre propriétaire", "appartient pas", () -> boutiques.supprimer(b.getId(), B));
-        refuser("Nom vide", "obligatoire", () -> boutiques.creer(boutique(" ", "TEST-0009", "Rabat"), A));
+        refuser("Consultation par un autre propriétaire", "appartient pas",
+                () -> boutiques.consulter(atlas.getId(), PROPRIETAIRE_B));
+        refuser("Modification par un autre propriétaire", "appartient pas",
+                () -> boutiques.modifier(saisie, PROPRIETAIRE_B));
+        refuser("Suppression par un autre propriétaire", "appartient pas",
+                () -> boutiques.supprimer(atlas.getId(), PROPRIETAIRE_B));
+    }
+
+    /** Contourne le service : MySQL refuse aussi le doublon et la transaction est annulée. */
+    private static void testerContrainteUnique() {
+        Boutique copie = boutique("Copie", "TEST-0001", "Salé");
+        copie.setProprietaireId(PROPRIETAIRE_B);
+        copie.setStatut(StatutBoutique.ACTIVE);
+        try {
+            new BoutiqueDAO().ajouter(copie);
+            verifier("Contrainte UNIQUE de MySQL", false);
+        } catch (org.hibernate.exception.ConstraintViolationException e) {
+            verifier("Contrainte UNIQUE de MySQL et rollback",
+                    boutiques.rechercher(PROPRIETAIRE_B, null, null, null).isEmpty());
+        }
     }
 
     private static void testerDemandes() {
-        Long id = boutiques.rechercher(A, "Atlas", null, null).get(0).getId();
-        integration.envoyer(demande("a@example.com"), id);
-        integration.envoyer(demande("b@example.com"), id);
-        verifier("Création des demandes", integration.compterParStatut(A).get(StatutDemande.EN_ATTENTE) == 2);
-        refuser("Double demande en attente", "déjà une demande", () -> integration.envoyer(demande("A@example.com"), id));
+        Long boutiqueId = boutiques.trouverParPatente("TEST-0001").getId();
+        integration.deposer(demande("a@example.com"), boutiqueId);
+        integration.deposer(demande("b@example.com"), boutiqueId);
+        List<DemandeIntegration> enAttente = integration.lister(PROPRIETAIRE_A, StatutDemande.EN_ATTENTE);
+        verifier("Dépôt sans compte et consultation par le propriétaire", enAttente.size() == 2
+                && enAttente.get(0).getBoutique().getId().equals(boutiqueId));
+        verifier("Un autre propriétaire ne voit pas ces demandes",
+                integration.lister(PROPRIETAIRE_B, null).isEmpty());
+        verifier("Relation @OneToMany : demandes de la boutique",
+                boutiques.rechercher(PROPRIETAIRE_A, "Atlas", null, null).get(0).compterDemandesEnAttente() == 2);
+        refuser("Double demande en attente", "déjà une demande",
+                () -> integration.deposer(demande("A@example.com"), boutiqueId));
 
-        List<DemandeIntegration> demandes = integration.lister(A, StatutDemande.EN_ATTENTE);
-        Long premiere = demandes.get(0).getId();
-        Long seconde = demandes.get(1).getId();
-        refuser("Traitement par un autre propriétaire", "ne vous concerne pas", () -> integration.accepter(premiere, B));
-        integration.accepter(premiere, A);
-        integration.refuser(seconde, A, "Équipe complète");
-        verifier("Acceptation", integration.lister(A, StatutDemande.ACCEPTEE).size() == 1);
-        DemandeIntegration refusee = integration.lister(A, StatutDemande.REFUSEE).get(0);
-        verifier("Refus avec motif", refusee.getMotifRefus().equals("Équipe complète")
-                && refusee.getDateTraitement() != null);
-        refuser("Demande déjà traitée", "déjà été traitée", () -> integration.refuser(premiere, A, "Non"));
+        Long premiere = enAttente.get(0).getId();
+        Long seconde = enAttente.get(1).getId();
+        refuser("Demande d'une autre boutique : acceptation", "ne concerne pas",
+                () -> integration.accepter(premiere, PROPRIETAIRE_B));
+        refuser("Demande d'une autre boutique : refus", "ne concerne pas",
+                () -> integration.refuser(premiere, PROPRIETAIRE_B, null));
+        refuser("Candidat non accepté transmis à Mehdi", "pas été acceptée",
+                () -> integration.trouverCandidatAccepte(premiere, PROPRIETAIRE_A));
 
-        refuser("Suppression avec historique", "historique", () -> boutiques.supprimer(id, A));
-        boutiques.changerStatut(id, A);
-        refuser("Demande à une boutique inactive", "n'accepte pas", () -> integration.envoyer(demande("c@example.com"), id));
-        boutiques.supprimer(boutiques.rechercher(A, "Zed", null, null).get(0).getId(), A);
-        verifier("Suppression sans historique", boutiques.rechercher(A, "Zed", null, null).isEmpty());
+        integration.accepter(premiere, PROPRIETAIRE_A);
+        DemandeIntegration candidat = integration.trouverCandidatAccepte(premiere, PROPRIETAIRE_A);
+        verifier("Acceptation, candidat disponible pour Mehdi", candidat.getDateTraitement() != null
+                && candidat.getBoutique().getId().equals(boutiqueId));
+        integration.refuser(seconde, PROPRIETAIRE_A, "Équipe complète");
+        DemandeIntegration refusee = integration.lister(PROPRIETAIRE_A, StatutDemande.REFUSEE).get(0);
+        verifier("Refus avec motif", refusee.getMotifRefus().equals("Équipe complète"));
+        verifier("Nombre de demandes par statut", integration.compterParStatut(PROPRIETAIRE_A)
+                .equals(Map.of(StatutDemande.ACCEPTEE, 1L, StatutDemande.REFUSEE, 1L)));
+        refuser("Demande déjà traitée", "déjà été traitée",
+                () -> integration.refuser(premiere, PROPRIETAIRE_A, "Trop tard"));
+
+        refuser("Suppression d'une boutique avec demandes", "désactivez-la",
+                () -> boutiques.supprimer(boutiqueId, PROPRIETAIRE_A));
+        boutiques.changerStatut(boutiqueId, PROPRIETAIRE_A);
+        refuser("Demande à une boutique inactive", "n'accepte pas",
+                () -> integration.deposer(demande("c@example.com"), boutiqueId));
+        boutiques.supprimer(boutiques.trouverParPatente("TEST-0002").getId(), PROPRIETAIRE_A);
+        verifier("Suppression d'une boutique sans demande", boutiques.trouverParPatente("TEST-0002") == null);
     }
 
     // ------------------------------------------------------------ Outils
 
+    private static List<String> chercher(String nom, String ville) {
+        return boutiques.rechercher(PROPRIETAIRE_A, nom, ville, null).stream().map(Boutique::getNom).toList();
+    }
+
     private static boolean visible(String nom) {
-        return boutiques.rechercherPubliques(null, null).stream().anyMatch(b -> b.getNom().equals(nom));
+        return boutiques.rechercherActives(null, null).stream().anyMatch(b -> b.getNom().equals(nom));
     }
 
     private static void verifier(String nom, boolean reussi) {
@@ -120,33 +162,24 @@ public class TestModuleBoutiques {
     }
 
     private static Boutique boutique(String nom, String patente, String ville) {
-        Boutique b = new Boutique();
-        b.setNom(nom);
-        b.setPatente(patente);
-        b.setAdresse("1 rue du Test");
-        b.setVille(ville);
-        b.setTelephone("06 12 34 56 78");
-        b.setEmail("test@example.com");
-        return b;
+        return new Boutique(nom, patente, "1 rue du Test", ville, "0612345678", "test@example.com");
     }
 
     private static DemandeIntegration demande(String email) {
-        DemandeIntegration d = new DemandeIntegration();
-        d.setNomCandidat("Test");
-        d.setPrenomCandidat("Candidat");
-        d.setEmail(email);
-        d.setTelephone("0612345678");
-        d.setSpecialite("Écrans");
-        d.setMessage("Bonjour");
-        return d;
+        return new DemandeIntegration("Test", "Candidat", email, "0612345678", "Écrans", 2, "Bonjour");
     }
 
     private static void nettoyer() {
-        DemandeIntegrationDAO demandeDAO = new DemandeIntegrationDAOImpl();
-        BoutiqueDAO boutiqueDAO = new BoutiqueDAOImpl();
-        for (long proprietaire : new long[] {A, B}) {
-            demandeDAO.findByProprietaire(proprietaire).forEach(demandeDAO::delete);
-            boutiqueDAO.findByProprietaire(proprietaire).forEach(boutiqueDAO::delete);
+        DemandeIntegrationDAO demandeDAO = new DemandeIntegrationDAO();
+        BoutiqueDAO boutiqueDAO = new BoutiqueDAO();
+        for (long proprietaire : new long[] {PROPRIETAIRE_A, PROPRIETAIRE_B}) {
+            supprimerTout(demandeDAO, demandeDAO.trouverParProprietaire(proprietaire));
+            supprimerTout(boutiqueDAO, boutiqueDAO.trouverParProprietaire(proprietaire));
         }
+    }
+
+    /** Méthode générique : fonctionne avec le DAO de n'importe quelle entité. */
+    private static <T> void supprimerTout(IGenericDAO<T, Long> dao, List<T> entites) {
+        entites.forEach(dao::supprimer);
     }
 }

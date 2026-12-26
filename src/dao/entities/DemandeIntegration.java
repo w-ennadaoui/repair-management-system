@@ -66,4 +66,19 @@ public class DemandeIntegration {
     @ManyToOne(optional = false)
     @JoinColumn(name = "boutique_id", nullable = false, updatable = false)
     private Boutique boutique;
+
+    public DemandeIntegration(String nomCandidat, String prenomCandidat, String email, String telephone,
+            String specialite, int anneesExperience, String message) {
+        this.nomCandidat = nomCandidat;
+        this.prenomCandidat = prenomCandidat;
+        this.email = email;
+        this.telephone = telephone;
+        this.specialite = specialite;
+        this.anneesExperience = anneesExperience;
+        this.message = message;
+    }
+
+    public String getNomComplet() {
+        return prenomCandidat + " " + nomCandidat;
+    }
 }

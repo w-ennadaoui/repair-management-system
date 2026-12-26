@@ -1,86 +1,122 @@
 # Module Boutiques et demandes d'intégration (Walid)
 
-Java, Hibernate 7.4, MySQL 8, Swing. Projet Eclipse sans Maven.
+Application Java Swing avec Hibernate et MySQL. Projet Eclipse, sans Maven ni Gradle.
 
-## Lancer
+## 1. Lancer le projet dans Eclipse
 
-1. `docker compose up -d`
-2. Dans phpMyAdmin (http://localhost:8081), choisir la base **repair_db** et importer `sql/01`, `sql/02` puis `sql/03` (données fictives). Ne pas exécuter `sql/04` avant que la table des propriétaires de Mehdi existe.
-3. Copier `config/db.properties.example` en `config/db.properties` et le compléter.
-4. Dans Eclipse (avec Lombok) : clic droit sur le projet > **Refresh**, puis **Project > Clean**.
-5. Lancer `src/presentation/MainBoutique.java`.
+1. Ouvrir Docker Desktop, puis lancer `docker compose up -d` à la racine du projet.
+2. Dans phpMyAdmin (http://localhost:8081), choisir la base **repair_db**, puis importer dans l'ordre :
+   - `sql/01_boutiques.sql`
+   - `sql/02_demandes_integration.sql`
+   - `sql/03_donnees_test_boutiques.sql` (données fictives)
+3. Copier `config/db.properties.example` en `config/db.properties` et compléter l'utilisateur et le mot de passe.
+4. Clic droit sur le projet > **Refresh**, puis **Project > Clean**. Lombok doit être installé dans Eclipse.
+5. Clic droit sur `src/Main.java` > **Run As > Java Application**.
 
-## Les classes
+Ne pas importer `sql/04` maintenant : il attend la table des propriétaires de Mehdi.
+
+## 2. Rôle de chaque classe
 
 ```
-Écran Swing  →  Service (règles)  →  DAO (Hibernate)  →  MySQL
+Écran Swing  →  Service (règles métier)  →  DAO (Hibernate)  →  MySQL
 ```
 
-| Package | Classes |
+| Classe | Rôle |
 | --- | --- |
-| `dao.entities` | `Boutique`, `DemandeIntegration`, `StatutBoutique`, `StatutDemande` |
-| `dao.db` | Interfaces `GenericDAO`, `BoutiqueDAO`, `DemandeIntegrationDAO`, leurs classes `...Impl`, et `HibernateUtil` |
-| `service` | Interfaces `BoutiqueService`, `IntegrationService`, leurs classes `...Impl`, `Validation`, `ServiceException`, `TestModuleBoutiques` |
-| `presentation` | `MainBoutique`, `ListeBoutiques`, `FormulaireBoutique`, `ListeDemandes`, `RechercheBoutique` |
+| `Main` | Démarre l'application |
+| **dao.entities** | |
+| `Boutique` | Table `boutiques`. `@OneToMany` vers ses demandes |
+| `DemandeIntegration` | Table `demandes_integration`. `@ManyToOne` vers sa boutique |
+| `StatutBoutique`, `StatutDemande` | Valeurs possibles des statuts |
+| **dao.db** | |
+| `HibernateUtil` | Crée l'unique `SessionFactory` |
+| `IGenericDAO<T, ID>` | Interface : opérations communes |
+| `GenericDAO<T, ID>` | Écrit ces opérations une seule fois, avec les transactions |
+| `BoutiqueDAO` | Ajoute la recherche par propriétaire et par patente |
+| `DemandeIntegrationDAO` | Ajoute la recherche par propriétaire et l'enregistrement d'une décision |
+| **service** | |
+| `IBoutiqueService`, `IIntegrationService` | Interfaces : ce que les écrans et les autres modules peuvent appeler |
+| `BoutiqueService`, `IntegrationService` | Règles métier |
+| `Validation` | Vérifie les champs saisis |
+| `ServiceException` | Erreur avec un message destiné à l'utilisateur |
+| `TestModuleBoutiques` | Tests automatiques |
+| **presentation** | |
+| `MainBoutique` | Fenêtre avec les trois onglets |
+| `EcranModule` | Classe mère des écrans : tableau, boutons, messages |
+| `ListeBoutiques`, `FormulaireBoutique` | Gestion des boutiques du propriétaire |
+| `ListeDemandes` | Consultation, acceptation et refus |
+| `RechercheBoutique`, `FormulaireDemande` | Recherche et dépôt d'une demande, sans compte |
 
 Diagramme : `docs/uml/Module_boutiques_classes.png`
 
-## Les quatre notions à expliquer
+## 3. Notions Java utilisées
 
-### 1. Hibernate
+| Notion | Exemple |
+| --- | --- |
+| Hibernate | Les annotations relient les classes aux tables. `GenericDAO.executer` fait le commit, ou le rollback en cas d'erreur |
+| Interfaces | `IBoutiqueService service = new BoutiqueService();` : l'écran ne dépend que du contrat |
+| Généricité | `BoutiqueDAO extends GenericDAO<Boutique, Long>` : `T` devient `Boutique`, `ID` devient `Long` |
+| Héritage | Les trois écrans héritent de `EcranModule`, les deux DAO de `GenericDAO` |
+| Polymorphisme | `MainBoutique` appelle `actualiser()` sans savoir quel écran est ouvert |
+| Encapsulation | Attributs `private`, getters et setters générés par Lombok |
+| Streams | `filter` et `sorted` dans `BoutiqueService.filtrer`, `count` dans `Boutique.compterDemandesEnAttente`, `collect` dans `IntegrationService.compterParStatut`, `map` dans les tests |
 
-Hibernate relie une classe Java à une table. On n'écrit plus de SQL ni de `ResultSet`.
+Deux questions possibles à l'oral :
 
-- `@Entity`, `@Table`, `@Column` : la classe `Boutique` correspond à la table `boutiques`.
-- `@ManyToOne` : plusieurs demandes concernent une boutique (colonne `boutique_id`).
-- `SessionFactory` : créée une seule fois dans `HibernateUtil`, à partir de `hibernate.cfg.xml`.
-- `inTransaction` / `fromTransaction` : ouvrent la session, font le **commit**, ou le **rollback** en cas d'erreur, puis ferment la session. `fromTransaction` retourne en plus un résultat.
-- `:id` : paramètre nommé. On ne concatène jamais une saisie dans une requête.
-- `join fetch` : charge les demandes et leurs boutiques en une seule requête.
+- **Pourquoi `join fetch` ?** La liste des demandes est chargée seulement si on la demande (*lazy*). Sans `join fetch`, la lire après la fermeture de la session provoque une `LazyInitializationException`.
+- **Pourquoi vérifier la patente deux fois ?** Le service donne un message clair. La contrainte `UNIQUE` de MySQL protège si deux créations arrivent au même moment.
 
-### 2. Généricité
+## 4. Bibliothèques (`lib/`)
 
-`GenericDAO<T, ID>` déclare `save`, `update`, `delete`, `findById` et `findAll`. `GenericDAOImpl<T, ID>` les écrit une seule fois pour toutes les entités.
+| Fichier | Utilité |
+| --- | --- |
+| `mysql-connector-java-8.0.28.jar` | Pilote MySQL, déjà présent |
+| `lombok.jar` | Getters et setters, déjà présent |
+| `hibernate/hibernate-core-7.4.18.Final.jar` | Hibernate |
+| `hibernate/jakarta.persistence-api-3.2.0.jar` | Annotations `@Entity`, `@Id`... |
+| `hibernate/jakarta.transaction-api-2.0.1.jar` | Transactions |
+| `hibernate/hibernate-models-1.1.2.jar` | Lecture des entités par Hibernate |
+| `hibernate/byte-buddy-1.18.14.jar` | Classes générées par Hibernate |
+| `hibernate/antlr4-runtime-4.13.2.jar` | Analyse des requêtes HQL |
+| `hibernate/jboss-logging-3.6.1.Final.jar` | Messages dans la console |
+| `hibernate/jakarta.inject-api-2.0.1.jar` | Dépendance de Hibernate |
+| `hibernate/jakarta.xml.bind-api-4.0.4.jar`, `jaxb-runtime-4.0.7.jar`, `jaxb-core-4.0.7.jar`, `txw2-4.0.7.jar`, `istack-commons-runtime-4.1.2.jar`, `jakarta.activation-api-2.1.4.jar`, `angus-activation-2.0.3.jar` | Lecture des fichiers XML (JAXB et ses dépendances) |
 
-```java
-public interface BoutiqueDAO extends GenericDAO<Boutique, Long> { ... }
-public class BoutiqueDAOImpl extends GenericDAOImpl<Boutique, Long> implements BoutiqueDAO { ... }
-```
+Tous ces fichiers sont déclarés dans `.classpath` : il n'y a rien à ajouter à la main dans Eclipse.
 
-`T` devient `Boutique` et `ID` devient `Long`. Un autre membre peut créer son DAO de la même façon.
+## 5. Tests
 
-### 3. Interfaces
+Résultats du 26 décembre 2026, sur un MySQL 8 séparé :
 
-L'interface dit **quoi** faire, la classe `Impl` dit **comment**.
+| Test demandé | Résultat |
+| --- | --- |
+| Création d'une boutique | Réussi |
+| Refus d'une patente déjà utilisée | Réussi (service et contrainte MySQL) |
+| Recherche d'une boutique | Réussi (nom, ville, patente) |
+| Dépôt d'une demande sans compte | Réussi |
+| Consultation par le propriétaire concerné | Réussi |
+| Acceptation et refus | Réussi |
+| Demande d'une autre boutique | Refusée, comme prévu |
+| Données après redémarrage de l'application et de MySQL | Conservées |
 
-```java
-private final BoutiqueService service = new BoutiqueServiceImpl();
-```
+`TestModuleBoutiques` : 28 vérifications réussies sur 28. Écrans, pilotés par un programme : 12 sur 12.
 
-L'écran ne connaît que `BoutiqueService`. On peut changer l'implémentation sans modifier le reste du code : c'est le polymorphisme.
+Pour relancer `TestModuleBoutiques`, il faut une base dont le nom finit par `_test`, avec les scripts 01 et 02. Définir `REPAIR_DB_URL`, `REPAIR_DB_USER` et `REPAIR_DB_PASSWORD` dans **Run Configurations > Environment**. Le programme refuse de démarrer sur une autre base.
 
-### 4. Stream API
+## 6. À transmettre à l'équipe
 
-| Méthode | Où | Rôle |
-| --- | --- | --- |
-| `filter` | `BoutiqueServiceImpl.filtrer` | Garder les boutiques qui correspondent aux critères |
-| `sorted` | `BoutiqueServiceImpl.filtrer` | Trier par nom |
-| `toList` | `BoutiqueServiceImpl.filtrer` | Obtenir la liste finale |
-| `collect`, `groupingBy`, `counting` | `compterParStatut` | Compter par statut |
+**Tous**
+- Ajouter une ligne `<mapping class="..."/>` par entité dans `resources/hibernate.cfg.xml`.
+- Créer un DAO : `class ClientDAO extends GenericDAO<Client, Long>`.
+- Fournir le script SQL de ses tables : Hibernate les vérifie au démarrage mais ne les crée pas.
+- Identifiant d'une boutique : `boutique.getId()`, ou `new BoutiqueService().trouverParPatente(patente)`.
 
-## Règles métier
+**Mehdi**
+- Après la connexion : `new MainBoutique(idProprietaire).setVisible(true)`. Remplacer alors l'identifiant fictif 9001 de `Main`.
+- Pour créer un compte : `new IntegrationService().trouverCandidatAccepte(idDemande, idProprietaire)` retourne le nom, l'email, le téléphone et la boutique du candidat.
+- `RechercheBoutique` doit être accessible sans connexion.
+- `proprietaireId` deviendra un `@ManyToOne` vers son entité.
 
-- **Patente unique** : contrainte `UNIQUE` de MySQL, traduite en message clair.
-- **Accès** : chaque méthode vérifie que la boutique appartient au propriétaire.
-- **Suppression logique** : désactiver une boutique la retire de la recherche publique. Une boutique qui a reçu des demandes ne peut pas être supprimée.
-- **Une seule demande en attente** par candidat et par boutique.
-
-## Pour Mehdi
-
-- Ouvrir l'espace : `new MainBoutique(idProprietaire).setVisible(true)`
-- Récupérer les candidats acceptés : `new IntegrationServiceImpl().lister(idProprietaire, StatutDemande.ACCEPTEE)`
-- Quand l'entité `Proprietaire` existera, `proprietaireId` deviendra un `@ManyToOne` avec `@JoinColumn(name = "proprietaire_id")`.
-
-## Tests
-
-`service/TestModuleBoutiques` : 22 tests réussis sur 22 (26 décembre 2026). Il refuse de démarrer si le nom de la base ne finit pas par `_test`. Définir `REPAIR_DB_URL`, `REPAIR_DB_USER` et `REPAIR_DB_PASSWORD` dans **Run Configurations > Environment**.
+**À décider ensemble**
+- Le nom de la table des propriétaires, nécessaire pour `sql/04`.
+- Qui évite de créer deux comptes pour la même demande acceptée. Proposition : le module de Mehdi, avec un email unique.

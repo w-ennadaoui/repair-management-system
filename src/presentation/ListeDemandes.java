@@ -1,73 +1,53 @@
 package presentation;
 
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
-import javax.swing.table.DefaultTableModel;
 
 import dao.entities.DemandeIntegration;
 import dao.entities.StatutDemande;
+import service.IIntegrationService;
 import service.IntegrationService;
-import service.IntegrationServiceImpl;
 
-/** Demandes reçues par le propriétaire, historique compris. */
-public class ListeDemandes extends JPanel {
+/** Demandes reçues par le propriétaire : consultation, acceptation et refus. */
+public class ListeDemandes extends EcranModule {
 
     private static final long serialVersionUID = 1L;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final IntegrationService service = new IntegrationServiceImpl();
+    private final transient IIntegrationService service = new IntegrationService();
     private final long proprietaireId;
-    private final JLabel statistiques = new JLabel(" ");
     private final JComboBox<Object> choixStatut = new JComboBox<>(new Object[] {"Toutes",
             StatutDemande.EN_ATTENTE, StatutDemande.ACCEPTEE, StatutDemande.REFUSEE});
-    private final JTable table = MainBoutique.creerTable("Candidat", "Spécialité", "Expérience", "Boutique", "Date", "Statut");
+    private final JLabel statistiques = new JLabel();
     private List<DemandeIntegration> demandes = List.of();
 
     public ListeDemandes(long proprietaireId) {
-        super(new BorderLayout(8, 8));
+        super("Candidat", "Spécialité", "Expérience", "Boutique", "Date", "Statut");
         this.proprietaireId = proprietaireId;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
-        JPanel filtres = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        choixStatut.addActionListener(e -> actualiser());
         filtres.add(new JLabel("Statut"));
         filtres.add(choixStatut);
-        choixStatut.addActionListener(e -> actualiser());
-
-        JPanel haut = new JPanel(new BorderLayout());
-        haut.add(statistiques, BorderLayout.NORTH);
-        haut.add(filtres, BorderLayout.CENTER);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        filtres.add(statistiques);
         actions.add(bouton("Détails", this::afficherDetails));
         actions.add(bouton("Accepter", this::accepter));
         actions.add(bouton("Refuser", this::refuser));
-
-        add(haut, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(actions, BorderLayout.SOUTH);
     }
 
+    @Override
     public void actualiser() {
         StatutDemande statut = choixStatut.getSelectedItem() instanceof StatutDemande s ? s : null;
-        MainBoutique.executer(this, () -> {
+        executer(() -> {
             demandes = service.lister(proprietaireId, statut);
-            DefaultTableModel modele = (DefaultTableModel) table.getModel();
             modele.setRowCount(0);
-            demandes.forEach(d -> modele.addRow(new Object[] {d.getPrenomCandidat() + " " + d.getNomCandidat(),
-                    d.getSpecialite(), d.getAnneesExperience() + " an(s)", d.getBoutique().getNom(),
+            demandes.forEach(d -> modele.addRow(new Object[] {d.getNomComplet(), d.getSpecialite(),
+                    d.getAnneesExperience() + " an(s)", d.getBoutique().getNom(),
                     d.getDateDemande().format(DATE), d.getStatut()}));
 
             Map<StatutDemande, Long> nombres = service.compterParStatut(proprietaireId);
@@ -82,9 +62,9 @@ public class ListeDemandes extends JPanel {
         if (d == null) {
             return;
         }
-        String texte = "Candidat : " + d.getPrenomCandidat() + " " + d.getNomCandidat()
-                + "\nEmail : " + d.getEmail() + "\nTéléphone : " + d.getTelephone()
-                + "\nSpécialité : " + d.getSpecialite() + "\nStatut : " + d.getStatut();
+        String texte = "Candidat : " + d.getNomComplet() + "\nEmail : " + d.getEmail()
+                + "\nTéléphone : " + d.getTelephone() + "\nSpécialité : " + d.getSpecialite()
+                + "\nStatut : " + d.getStatut();
         if (d.getDateTraitement() != null) {
             texte += "\nTraitée le : " + d.getDateTraitement().format(DATE);
         }
@@ -100,8 +80,10 @@ public class ListeDemandes extends JPanel {
 
     private void accepter() {
         DemandeIntegration d = selection();
-        if (d != null && MainBoutique.confirmer(this, "Accepter la demande de " + d.getPrenomCandidat() + " ?")) {
-            MainBoutique.executer(this, () -> service.accepter(d.getId(), proprietaireId));
+        if (d != null && confirmer("Accepter la demande de " + d.getNomComplet() + " ?")) {
+            if (executer(() -> service.accepter(d.getId(), proprietaireId))) {
+                informer("Demande acceptée. Le compte réparateur pourra être créé.");
+            }
             actualiser();
         }
     }
@@ -113,22 +95,18 @@ public class ListeDemandes extends JPanel {
         }
         String motif = JOptionPane.showInputDialog(this, "Motif du refus (facultatif) :");
         if (motif != null) { // null = bouton Annuler
-            MainBoutique.executer(this, () -> service.refuser(d.getId(), proprietaireId, motif));
+            if (executer(() -> service.refuser(d.getId(), proprietaireId, motif.isBlank() ? null : motif.strip()))) {
+                informer("Demande refusée.");
+            }
             actualiser();
         }
     }
 
     private DemandeIntegration selection() {
         if (table.getSelectedRow() < 0) {
-            JOptionPane.showMessageDialog(this, "Sélectionnez d'abord une demande.");
+            informer("Sélectionnez d'abord une demande.");
             return null;
         }
         return demandes.get(table.getSelectedRow());
-    }
-
-    private JButton bouton(String texte, Runnable action) {
-        JButton bouton = new JButton(texte);
-        bouton.addActionListener(e -> action.run());
-        return bouton;
     }
 }
