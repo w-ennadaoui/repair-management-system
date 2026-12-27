@@ -81,6 +81,16 @@ public class Boutique {
     @Builder.Default // sans cela, le builder laisserait la liste à null
     private List<DemandeIntegration> demandes = new ArrayList<>();
 
+    public Boutique(String nom, String patente, String adresse, String ville, String telephone, String email) {
+        this(); // initialise la liste des demandes, à cause de @Builder.Default
+        this.nom = nom;
+        this.patente = patente;
+        this.adresse = adresse;
+        this.ville = ville;
+        this.telephone = telephone;
+        this.email = email;
+    }
+
     public boolean estActive() {
         return statut == StatutBoutique.ACTIVE;
     }
