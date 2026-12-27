@@ -18,29 +18,35 @@ public class ListeBoutiques extends EcranModule {
 
     private final transient IBoutiqueService service = new BoutiqueService();
     private final long proprietaireId;
-    private final JTextField champNom = new JTextField(12);
-    private final JTextField champVille = new JTextField(12);
+    private final JTextField champNom;
+    private final JTextField champVille;
     private final JComboBox<Object> choixStatut = new JComboBox<>(
             new Object[] {"Tous", StatutBoutique.ACTIVE, StatutBoutique.INACTIVE});
     private final JLabel resultat = new JLabel();
+    private final CarteStatistique total;
+    private final CarteStatistique actives;
+    private final CarteStatistique enAttente;
     private List<Boutique> boutiques = List.of();
 
     public ListeBoutiques(long proprietaireId) {
-        super("Nom", "Patente", "Ville", "Téléphone", "Statut", "Demandes en attente");
+        super("Mes boutiques", "Gérez vos ateliers et suivez les demandes à traiter.",
+                "Nom", "Patente", "Ville", "Téléphone", "Statut", "En attente");
+        largeurs(210, 150, 130, 130, 110, 100);
         this.proprietaireId = proprietaireId;
-        filtres.add(new JLabel("Nom"));
-        filtres.add(champNom);
-        filtres.add(new JLabel("Ville"));
-        filtres.add(champVille);
+        total = ajouterStatistique("Boutiques", Theme.texte);
+        actives = ajouterStatistique("Actives", Theme.vert);
+        enAttente = ajouterStatistique("Demandes en attente", Theme.orange);
+        champNom = ajouterRecherche("Rechercher par nom");
+        champVille = ajouterRecherche("Ville");
         filtres.add(new JLabel("Statut"));
         filtres.add(choixStatut);
         filtres.add(bouton("Rechercher", this::actualiser));
         filtres.add(resultat);
-        actions.add(bouton("Ajouter", this::ajouter));
+        actions.add(boutonDanger("Supprimer", this::supprimer));
         actions.add(bouton("Détails", this::afficherDetails));
         actions.add(bouton("Modifier", this::modifier));
         actions.add(bouton("Activer / Désactiver", this::changerStatut));
-        actions.add(bouton("Supprimer", this::supprimer));
+        actions.add(boutonPrincipal("Ajouter une boutique", this::ajouter));
     }
 
     @Override
@@ -52,6 +58,12 @@ public class ListeBoutiques extends EcranModule {
             boutiques.forEach(b -> modele.addRow(new Object[] {b.getNom(), b.getPatente(), b.getVille(),
                     b.getTelephone(), b.getStatut(), b.compterDemandesEnAttente()}));
             resultat.setText(boutiques.isEmpty() ? "Aucune boutique trouvée" : boutiques.size() + " boutique(s)");
+
+            // Les cartes comptent toutes les boutiques, même quand le tableau est filtré.
+            List<Boutique> toutes = service.rechercher(proprietaireId, "", "", null);
+            total.setValeur(toutes.size());
+            actives.setValeur(toutes.stream().filter(Boutique::estActive).count());
+            enAttente.setValeur(toutes.stream().mapToLong(Boutique::compterDemandesEnAttente).sum());
         });
     }
 

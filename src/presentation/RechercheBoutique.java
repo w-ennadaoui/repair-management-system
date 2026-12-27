@@ -21,20 +21,20 @@ public class RechercheBoutique extends EcranModule {
 
     private final transient IBoutiqueService boutiqueService = new BoutiqueService();
     private final transient IIntegrationService integrationService = new IntegrationService();
-    private final JTextField champNom = new JTextField(14);
-    private final JTextField champVille = new JTextField(14);
+    private final JTextField champNom;
+    private final JTextField champVille;
     private final JLabel resultat = new JLabel();
     private List<Boutique> boutiques = List.of();
 
     public RechercheBoutique() {
-        super("Nom", "Ville", "Adresse", "Téléphone", "Description");
-        filtres.add(new JLabel("Nom"));
-        filtres.add(champNom);
-        filtres.add(new JLabel("Ville"));
-        filtres.add(champVille);
+        super("Espace candidat", "Choisissez une boutique active et demandez à la rejoindre, sans compte.",
+                "Nom", "Ville", "Adresse", "Téléphone", "Description");
+        largeurs(170, 100, 220, 110, 270);
+        champNom = ajouterRecherche("Rechercher par nom");
+        champVille = ajouterRecherche("Ville");
         filtres.add(bouton("Rechercher", this::actualiser));
         filtres.add(resultat);
-        actions.add(bouton("Demander à rejoindre cette boutique", this::deposerDemande));
+        actions.add(boutonPrincipal("Demander à rejoindre cette boutique", this::deposerDemande));
     }
 
     @Override

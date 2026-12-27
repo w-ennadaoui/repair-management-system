@@ -6,7 +6,7 @@
 --   1. Remplacer utilisateurs(id) par le vrai nom de la table et de sa clé.
 --      Cette clé doit être de type BIGINT, comme boutiques.proprietaire_id.
 --   2. Vérifier qu'aucune boutique n'a un propriétaire inexistant
---      (les propriétaires fictifs 9001 et 9002 seront concernés).
+--      (le propriétaire fictif 9001 sera concerné).
 --   3. Enlever les « -- » devant les requêtes et exécuter le script.
 -- =====================================================================
 

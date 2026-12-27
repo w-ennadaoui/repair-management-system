@@ -25,19 +25,25 @@ public class ListeDemandes extends EcranModule {
     private final long proprietaireId;
     private final JComboBox<Object> choixStatut = new JComboBox<>(new Object[] {"Toutes",
             StatutDemande.EN_ATTENTE, StatutDemande.ACCEPTEE, StatutDemande.REFUSEE});
-    private final JLabel statistiques = new JLabel();
+    private final CarteStatistique enAttente;
+    private final CarteStatistique acceptees;
+    private final CarteStatistique refusees;
     private List<DemandeIntegration> demandes = List.of();
 
     public ListeDemandes(long proprietaireId) {
-        super("Candidat", "Spécialité", "Expérience", "Boutique", "Date", "Statut");
+        super("Demandes reçues", "Des réparateurs souhaitent rejoindre vos boutiques.",
+                "Candidat", "Spécialité", "Expérience", "Boutique", "Date", "Statut");
+        largeurs(150, 210, 95, 190, 105, 120);
         this.proprietaireId = proprietaireId;
+        enAttente = ajouterStatistique("En attente", Theme.orange);
+        acceptees = ajouterStatistique("Acceptées", Theme.vert);
+        refusees = ajouterStatistique("Refusées", Theme.rouge);
         choixStatut.addActionListener(e -> actualiser());
         filtres.add(new JLabel("Statut"));
         filtres.add(choixStatut);
-        filtres.add(statistiques);
         actions.add(bouton("Détails", this::afficherDetails));
-        actions.add(bouton("Accepter", this::accepter));
-        actions.add(bouton("Refuser", this::refuser));
+        actions.add(boutonDanger("Refuser", this::refuser));
+        actions.add(boutonPrincipal("Accepter", this::accepter));
     }
 
     @Override
@@ -51,9 +57,9 @@ public class ListeDemandes extends EcranModule {
                     d.getDateDemande().format(DATE), d.getStatut()}));
 
             Map<StatutDemande, Long> nombres = service.compterParStatut(proprietaireId);
-            statistiques.setText("En attente : " + nombres.getOrDefault(StatutDemande.EN_ATTENTE, 0L)
-                    + "     Acceptées : " + nombres.getOrDefault(StatutDemande.ACCEPTEE, 0L)
-                    + "     Refusées : " + nombres.getOrDefault(StatutDemande.REFUSEE, 0L));
+            enAttente.setValeur(nombres.getOrDefault(StatutDemande.EN_ATTENTE, 0L));
+            acceptees.setValeur(nombres.getOrDefault(StatutDemande.ACCEPTEE, 0L));
+            refusees.setValeur(nombres.getOrDefault(StatutDemande.REFUSEE, 0L));
         });
     }
 

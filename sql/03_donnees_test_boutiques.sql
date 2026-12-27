@@ -2,8 +2,8 @@
 -- Module Walid : données FICTIVES de démonstration (facultatif)
 -- À exécuter après 01 et 02. Peut être relancé sans créer de doublons.
 --
--- Les propriétaires 9001 et 9002 sont fictifs. Ces numéros élevés évitent
--- de donner ces boutiques à un vrai compte créé plus tard par Mehdi.
+-- Un seul propriétaire, fictif : 9001. Ce numéro élevé évite de donner
+-- ces boutiques à un vrai compte créé plus tard par Mehdi.
 -- =====================================================================
 SET NAMES utf8mb4;
 
@@ -17,12 +17,13 @@ VALUES
     ('Témara PC Services', 'DEMO-TEM-001', '8 avenue Hassan II', 'Témara', '0537000003',
      'temarapc@example.com', 'Dépannage, installation de systèmes et maintenance d''imprimantes.', '2026-03-20', 9001, 'INACTIVE'),
     ('Salé Micro', 'DEMO-SAL-001', '27 rue de la Liberté, Tabriquet', 'Salé', '0537000004',
-     'salemicro@example.com', 'Réparation d''écrans, claviers et batteries de toutes marques.', '2026-04-11', 9002, 'ACTIVE'),
+     'salemicro@example.com', 'Réparation d''écrans, claviers et batteries de toutes marques.', '2026-04-11', 9001, 'ACTIVE'),
     ('Détroit Informatique', 'DEMO-TAN-001', '3 boulevard Pasteur', 'Tanger', '0539000005',
-     'detroit.info@example.com', 'Maintenance de parcs informatiques et réseaux pour petites entreprises.', '2026-05-06', 9002, 'ACTIVE'),
+     'detroit.info@example.com', 'Maintenance de parcs informatiques et réseaux pour petites entreprises.', '2026-05-06', 9001, 'ACTIVE'),
     ('Ocre Digital', 'DEMO-MAR-001', '61 avenue Mohammed V, Guéliz', 'Marrakech', '0524000006',
-     'ocredigital@example.com', 'Réparation de tablettes, consoles et ordinateurs portables.', '2026-06-18', 9002, 'ACTIVE')
-ON DUPLICATE KEY UPDATE patente = boutiques.patente;
+     'ocredigital@example.com', 'Réparation de tablettes, consoles et ordinateurs portables.', '2026-06-18', 9001, 'ACTIVE')
+-- Si la boutique existe déjà, elle est seulement rattachée au propriétaire unique.
+ON DUPLICATE KEY UPDATE proprietaire_id = 9001;
 
 -- Chaque demande retrouve sa boutique grâce à la patente.
 

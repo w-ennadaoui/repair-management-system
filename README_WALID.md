@@ -39,8 +39,11 @@ Ne pas importer `sql/04` maintenant : il attend la table des propriétaires de M
 | `ServiceException` | Erreur avec un message destiné à l'utilisateur |
 | `TestModuleBoutiques` | Tests automatiques |
 | **presentation** | |
-| `MainBoutique` | Fenêtre avec les trois onglets |
-| `EcranModule` | Classe mère des écrans : tableau, boutons, messages |
+| `Theme` | Couleurs et styles FlatLaf, en mode clair ou sombre. Le choix est mémorisé |
+| `EcranDemarrage` | Fenêtre affichée pendant la connexion à MySQL |
+| `MainBoutique` | Fenêtre avec le menu et les trois écrans |
+| `EcranModule` | Classe mère des écrans : titre, tableau, boutons, messages |
+| `CarteStatistique`, `RenduCellule`, `Icone` | Cartes de chiffres, pastilles de statut, icônes dessinées en Java |
 | `ListeBoutiques`, `FormulaireBoutique` | Gestion des boutiques du propriétaire |
 | `ListeDemandes` | Consultation, acceptation et refus |
 | `RechercheBoutique`, `FormulaireDemande` | Recherche et dépôt d'une demande, sans compte |
@@ -71,6 +74,7 @@ Deux questions possibles à l'oral :
 | --- | --- |
 | `mysql-connector-java-8.0.28.jar` | Pilote MySQL, déjà présent |
 | `lombok.jar` | Getters et setters, déjà présent |
+| `flatlaf-3.8.jar` | Apparence moderne de Swing (licence Apache 2.0) |
 | `hibernate/hibernate-core-7.4.18.Final.jar` | Hibernate |
 | `hibernate/jakarta.persistence-api-3.2.0.jar` | Annotations `@Entity`, `@Id`... |
 | `hibernate/jakarta.transaction-api-2.0.1.jar` | Transactions |
@@ -111,7 +115,7 @@ Pour relancer `TestModuleBoutiques`, il faut une base dont le nom finit par `_te
 - Identifiant d'une boutique : `boutique.getId()`, ou `new BoutiqueService().trouverParPatente(patente)`.
 
 **Mehdi**
-- Après la connexion : `new MainBoutique(idProprietaire).setVisible(true)`. Remplacer alors l'identifiant fictif 9001 de `Main`.
+- Après la connexion : `new MainBoutique(idProprietaire).setVisible(true)`. Appeler `Theme.installer()` une fois au démarrage, avant la première fenêtre (déjà fait dans `Main`). Remplacer alors l'identifiant fictif 9001 de `Main`.
 - Pour créer un compte : `new IntegrationService().trouverCandidatAccepte(idDemande, idProprietaire)` retourne le nom, l'email, le téléphone et la boutique du candidat.
 - `RechercheBoutique` doit être accessible sans connexion.
 - `proprietaireId` deviendra un `@ManyToOne` vers son entité.

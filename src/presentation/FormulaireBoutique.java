@@ -1,8 +1,8 @@
 package presentation;
 
+import java.awt.BorderLayout;
 import java.awt.GridLayout;
 
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
@@ -13,7 +13,7 @@ public class FormulaireBoutique extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private final JTextField nom = new JTextField(28);
+    private final JTextField nom = new JTextField(20);
     private final JTextField patente = new JTextField();
     private final JTextField adresse = new JTextField();
     private final JTextField ville = new JTextField();
@@ -24,7 +24,7 @@ public class FormulaireBoutique extends JPanel {
 
     /** @param boutique boutique à modifier, ou null pour une création */
     public FormulaireBoutique(Boutique boutique) {
-        super(new GridLayout(0, 2, 8, 8));
+        super(new GridLayout(0, 2, 16, 12));
         ajouter("Nom *", nom);
         ajouter("Patente *", patente);
         ajouter("Adresse *", adresse);
@@ -59,7 +59,10 @@ public class FormulaireBoutique extends JPanel {
     }
 
     private void ajouter(String texte, JTextField champ) {
-        add(new JLabel(texte));
-        add(champ);
+        JPanel bloc = new JPanel(new BorderLayout(0, 4)); // étiquette au-dessus du champ
+        bloc.add(Theme.etiquette(texte), BorderLayout.NORTH);
+        bloc.add(champ, BorderLayout.CENTER);
+        Theme.style(champ, "margin: 5,8,5,8");
+        add(bloc);
     }
 }

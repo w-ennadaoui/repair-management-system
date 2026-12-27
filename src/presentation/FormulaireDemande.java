@@ -3,7 +3,7 @@ package presentation;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 
-import javax.swing.JLabel;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
@@ -18,7 +18,7 @@ public class FormulaireDemande extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private final JTextField nom = new JTextField(24);
+    private final JTextField nom = new JTextField(20);
     private final JTextField prenom = new JTextField();
     private final JTextField email = new JTextField();
     private final JTextField telephone = new JTextField();
@@ -27,26 +27,27 @@ public class FormulaireDemande extends JPanel {
     private final JTextArea message = new JTextArea(5, 30);
 
     public FormulaireDemande() {
-        super(new BorderLayout(8, 8));
-        JPanel champs = new JPanel(new GridLayout(0, 2, 8, 8));
-        champs.add(new JLabel("Nom *"));
-        champs.add(nom);
-        champs.add(new JLabel("Prénom *"));
-        champs.add(prenom);
-        champs.add(new JLabel("Email *"));
-        champs.add(email);
-        champs.add(new JLabel("Téléphone *"));
-        champs.add(telephone);
-        champs.add(new JLabel("Spécialité *"));
-        champs.add(specialite);
-        champs.add(new JLabel("Années d'expérience"));
-        champs.add(experience);
-        champs.add(new JLabel("Message au propriétaire *"));
+        super(new BorderLayout(0, 12));
+        JPanel champs = new JPanel(new GridLayout(0, 2, 16, 12));
+        champs.add(bloc("Nom *", nom));
+        champs.add(bloc("Prénom *", prenom));
+        champs.add(bloc("Email *", email));
+        champs.add(bloc("Téléphone *", telephone));
+        champs.add(bloc("Spécialité *", specialite));
+        champs.add(bloc("Années d'expérience", experience));
         message.setFont(nom.getFont());
         message.setLineWrap(true);
         message.setWrapStyleWord(true);
         add(champs, BorderLayout.NORTH);
-        add(new JScrollPane(message), BorderLayout.CENTER);
+        add(bloc("Message au propriétaire *", new JScrollPane(message)), BorderLayout.CENTER);
+    }
+
+    /** Place une étiquette au-dessus d'un champ. */
+    private static JPanel bloc(String texte, JComponent champ) {
+        JPanel bloc = new JPanel(new BorderLayout(0, 4));
+        bloc.add(Theme.etiquette(texte), BorderLayout.NORTH);
+        bloc.add(champ, BorderLayout.CENTER);
+        return bloc;
     }
 
     /** Construit une demande avec les valeurs saisies. Le service les vérifie. */
