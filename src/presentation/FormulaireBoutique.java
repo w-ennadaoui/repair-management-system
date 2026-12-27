@@ -46,16 +46,16 @@ public class FormulaireBoutique extends JPanel {
 
     /** Construit une boutique avec les valeurs saisies. Le service les vérifie. */
     public Boutique lire() {
-        Boutique boutique = new Boutique();
-        boutique.setId(id);
-        boutique.setNom(nom.getText());
-        boutique.setPatente(patente.getText());
-        boutique.setAdresse(adresse.getText());
-        boutique.setVille(ville.getText());
-        boutique.setTelephone(telephone.getText());
-        boutique.setEmail(email.getText());
-        boutique.setDescription(description.getText());
-        return boutique;
+        return Boutique.builder()
+                .id(id)
+                .nom(nom.getText())
+                .patente(patente.getText())
+                .adresse(adresse.getText())
+                .ville(ville.getText())
+                .telephone(telephone.getText())
+                .email(email.getText())
+                .description(description.getText())
+                .build();
     }
 
     private void ajouter(String texte, JTextField champ) {

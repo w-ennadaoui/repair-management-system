@@ -15,16 +15,21 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Boutique de réparation. Lombok génère les getters, les setters et le constructeur vide. */
+/** Boutique de réparation. Lombok génère les getters, les setters, le constructeur vide et le builder. */
 @Entity
 @Table(name = "boutiques")
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
 public class Boutique {
 
     /** Long et non long : null signifie « pas encore enregistrée ». */
@@ -73,16 +78,8 @@ public class Boutique {
      * requêtes qui la demandent, voir BoutiqueDAO.
      */
     @OneToMany(mappedBy = "boutique")
+    @Builder.Default // sans cela, le builder laisserait la liste à null
     private List<DemandeIntegration> demandes = new ArrayList<>();
-
-    public Boutique(String nom, String patente, String adresse, String ville, String telephone, String email) {
-        this.nom = nom;
-        this.patente = patente;
-        this.adresse = adresse;
-        this.ville = ville;
-        this.telephone = telephone;
-        this.email = email;
-    }
 
     public boolean estActive() {
         return statut == StatutBoutique.ACTIVE;

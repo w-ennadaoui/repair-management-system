@@ -12,6 +12,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,6 +25,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
 public class DemandeIntegration {
 
     @Id
@@ -66,17 +71,6 @@ public class DemandeIntegration {
     @ManyToOne(optional = false)
     @JoinColumn(name = "boutique_id", nullable = false, updatable = false)
     private Boutique boutique;
-
-    public DemandeIntegration(String nomCandidat, String prenomCandidat, String email, String telephone,
-            String specialite, int anneesExperience, String message) {
-        this.nomCandidat = nomCandidat;
-        this.prenomCandidat = prenomCandidat;
-        this.email = email;
-        this.telephone = telephone;
-        this.specialite = specialite;
-        this.anneesExperience = anneesExperience;
-        this.message = message;
-    }
 
     public String getNomComplet() {
         return prenomCandidat + " " + nomCandidat;

@@ -162,11 +162,26 @@ public class TestModuleBoutiques {
     }
 
     private static Boutique boutique(String nom, String patente, String ville) {
-        return new Boutique(nom, patente, "1 rue du Test", ville, "0612345678", "test@example.com");
+        return Boutique.builder()
+                .nom(nom)
+                .patente(patente)
+                .adresse("1 rue du Test")
+                .ville(ville)
+                .telephone("0612345678")
+                .email("test@example.com")
+                .build();
     }
 
     private static DemandeIntegration demande(String email) {
-        return new DemandeIntegration("Test", "Candidat", email, "0612345678", "Écrans", 2, "Bonjour");
+        return DemandeIntegration.builder()
+                .nomCandidat("Test")
+                .prenomCandidat("Candidat")
+                .email(email)
+                .telephone("0612345678")
+                .specialite("Écrans")
+                .anneesExperience(2)
+                .message("Bonjour")
+                .build();
     }
 
     private static void nettoyer() {

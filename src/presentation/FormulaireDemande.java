@@ -51,7 +51,14 @@ public class FormulaireDemande extends JPanel {
 
     /** Construit une demande avec les valeurs saisies. Le service les vérifie. */
     public DemandeIntegration lire() {
-        return new DemandeIntegration(nom.getText(), prenom.getText(), email.getText(), telephone.getText(),
-                specialite.getText(), (Integer) experience.getValue(), message.getText());
+        return DemandeIntegration.builder()
+                .nomCandidat(nom.getText())
+                .prenomCandidat(prenom.getText())
+                .email(email.getText())
+                .telephone(telephone.getText())
+                .specialite(specialite.getText())
+                .anneesExperience((Integer) experience.getValue())
+                .message(message.getText())
+                .build();
     }
 }

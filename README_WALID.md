@@ -57,6 +57,7 @@ Diagramme : `docs/uml/Module_boutiques_classes.png`
 | Héritage | Les trois écrans héritent de `EcranModule`, les deux DAO de `GenericDAO` |
 | Polymorphisme | `MainBoutique` appelle `actualiser()` sans savoir quel écran est ouvert |
 | Encapsulation | Attributs `private`, getters et setters générés par Lombok |
+| Builder | `Boutique.builder().nom("...").ville("...").build()` : généré par Lombok (`@Builder`), chaque valeur est nommée |
 | Streams | `filter` et `sorted` dans `BoutiqueService.filtrer`, `count` dans `Boutique.compterDemandesEnAttente`, `collect` dans `IntegrationService.compterParStatut`, `map` dans les tests |
 
 Deux questions possibles à l'oral :
